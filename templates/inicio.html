@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Resumen del mes{% endblock %}
+
+{% block contenido %}
+<h2 class="titulo-pagina">Resumen del mes <span class="mes-actual">{{ mes }}</span></h2>
+
+<!-- Alerta de desbalance (regla 50/30/20) -->
+{% if resumen.desbalanceado %}
+<div class="alerta alerta-error alerta-desbalance" role="alert">
+    <strong>Presupuesto desbalanceado.</strong> Hay categorías fuera de la regla 50/30/20. Revisa las tarjetas en rojo.
+</div>
+{% endif %}
+
+<!-- Ingreso neto del mes -->
+<section class="tarjeta">
+    <h3>Ingreso neto del mes</h3>
+    <p class="cifra-grande">{{ resumen.ingreso_neto }}</p>
+    {% if not resumen.hay_ingresos %}
+    <div class="alerta alerta-aviso" role="status">
+        <strong>Faltan ingresos.</strong> No hay ingresos registrados este mes, así que no se pueden calcular los porcentajes.
+        <a href="/movimientos">Registra tus ingresos aquí</a>.
+    </div>
+    {% endif %}
+</section>
+
+<!-- Regla 50/30/20: totales, porcentajes y semáforo por categoría -->
+<section class="tarjeta">
+    <h3>Regla 50/30/20</h3>
+    <div class="grupos">
+
+        <!-- Esenciales -->
+        <article class="grupo grupo-{{ resumen.semaforo.esenciales }}">
+            <div class="grupo-cabecera">
+                <span class="grupo-nombre">Esenciales</span>
+                <span class="semaforo semaforo-{{ resumen.semaforo.esenciales }}">
+                    {% if resumen.semaforo.esenciales == 'verde' %}En regla{% elif resumen.semaforo.esenciales == 'rojo' %}Fuera de regla{% else %}Sin datos{% endif %}
+                </span>
+            </div>
+            <p class="grupo-total">{{ resumen.totales.esenciales }}</p>
+            {% if resumen.hay_ingresos %}
+                <p class="grupo-porcentaje">{{ resumen.porcentajes.esenciales }} % del ingreso</p>
+                <div class="barra" aria-hidden="true">
+                    <div class="barra-relleno semaforo-{{ resumen.semaforo.esenciales }}" style="width: {{ [resumen.porcentajes.esenciales, 100] | min }}%;"></div>
+                </div>
+            {% else %}
+                <p class="grupo-porcentaje">Sin datos</p>
+            {% endif %}
+            <p class="grupo-limite">Límite: hasta 50 % del ingreso.</p>
+        </article>
+
+        <!-- Disfrute -->
+        <article class="grupo grupo-{{ resumen.semaforo.disfrute }}">
+            <div class="grupo-cabecera">
+                <span class="grupo-nombre">Disfrute</span>
+                <span class="semaforo semaforo-{{ resumen.semaforo.disfrute }}">
+                    {% if resumen.semaforo.disfrute == 'verde' %}En regla{% elif resumen.semaforo.disfrute == 'rojo' %}Fuera de regla{% else %}Sin datos{% endif %}
+                </span>
+            </div>
+            <p class="grupo-total">{{ resumen.totales.disfrute }}</p>
+            {% if resumen.hay_ingresos %}
+                <p class="grupo-porcentaje">{{ resumen.porcentajes.disfrute }} % del ingreso</p>
+                <div class="barra" aria-hidden="true">
+                    <div class="barra-relleno semaforo-{{ resumen.semaforo.disfrute }}" style="width: {{ [resumen.porcentajes.disfrute, 100] | min }}%;"></div>
+                </div>
+            {% else %}
+                <p class="grupo-porcentaje">Sin datos</p>
+            {% endif %}
+            <p class="grupo-limite">Límite: hasta 30 % del ingreso.</p>
+        </article>
+
+        <!-- Ahorro + inversión -->
+        <article class="grupo grupo-{{ resumen.semaforo.ahorro_inversion }}">
+            <div class="grupo-cabecera">
+                <span class="grupo-nombre">Ahorro + inversión</span>
+                <span class="semaforo semaforo-{{ resumen.semaforo.ahorro_inversion }}">
+                    {% if resumen.semaforo.ahorro_inversion == 'verde' %}En regla{% elif resumen.semaforo.ahorro_inversion == 'rojo' %}Fuera de regla{% else %}Sin datos{% endif %}
+                </span>
+            </div>
+            <p class="grupo-total">{{ resumen.totales.ahorro_inversion }}</p>
+            {% if resumen.hay_ingresos %}
+                <p class="grupo-porcentaje">{{ resumen.porcentajes.ahorro_inversion }} % del ingreso</p>
+                <div class="barra" aria-hidden="true">
+                    <div class="barra-relleno semaforo-{{ resumen.semaforo.ahorro_inversion }}" style="width: {{ [resumen.porcentajes.ahorro_inversion, 100] | min }}%;"></div>
+                </div>
+            {% else %}
+                <p class="grupo-porcentaje">Sin datos</p>
+            {% endif %}
+            <p class="grupo-limite">Mínimo: 20 % del ingreso.</p>
+        </article>
+
+        <!-- Imprevistos: dato informativo, sin semáforo -->
+        <article class="grupo grupo-informativo">
+            <div class="grupo-cabecera">
+                <span class="grupo-nombre">Imprevistos</span>
+                <span class="semaforo semaforo-informativo">Informativo</span>
+            </div>
+            <p class="grupo-total">{{ resumen.totales.imprevistos }}</p>
+            <p class="grupo-limite">Dato informativo. No entra en la regla 50/30/20.</p>
+        </article>
+
+    </div>
+    <p class="nota">Los movimientos "Por clasificar" no suman en ninguna categoría hasta que les asignes una.</p>
+</section>
+
+<!-- Acceso para registrar o importar movimientos -->
+<section class="tarjeta">
+    <h3>Registrar movimientos</h3>
+    <p class="instruccion">Agrega un ingreso o gasto a mano, o importa tu extracto bancario en CSV.</p>
+    <a href="/movimientos" class="boton">Registrar o importar movimientos</a>
+</section>
+
+<!-- Lista de movimientos del mes -->
+<section class="tarjeta">
+    <h3>Movimientos del mes {{ mes }}</h3>
+    {% if movimientos %}
+        <div class="tabla-contenedor">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Descripción</th>
+                        <th>Valor</th>
+                        <th>Categoría</th>
+                        <th>Tipo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movimiento in movimientos %}
+                    <tr>
+                        <td>{{ movimiento.fecha }}</td>
+                        <td>{{ movimiento.descripcion }}</td>
+                        <td class="{% if movimiento.valor >= 0 %}valor-positivo{% else %}valor-negativo{% endif %}">{{ movimiento.valor }}</td>
+                        <td><span class="etiqueta {% if movimiento.categoria == 'Por clasificar' %}etiqueta-por-clasificar{% endif %}">{{ movimiento.categoria }}</span></td>
+                        <td><span class="etiqueta etiqueta-{{ movimiento.tipo }}">{{ movimiento.tipo }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="vacio">Todavía no hay movimientos este mes.
+            <a href="/movimientos">Registra tu primer movimiento aquí</a>.</p>
+    {% endif %}
+</section>
+{% endblock %}

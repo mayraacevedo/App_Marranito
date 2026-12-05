@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Marranito{% endblock %} — control financiero</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+</head>
+<body>
+    <header class="encabezado">
+        <div class="contenedor encabezado-contenido">
+            <a href="/" class="logo">Marranito</a>
+            <nav class="navegacion">
+                <a href="/">Resumen del mes</a>
+                <a href="/movimientos" class="activo">Movimientos</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="contenido">
+        <div class="contenedor">
+            {% with mensajes = get_flashed_messages(with_categories=True) %}
+                {% if mensajes %}
+                    <div class="flash-mensajes">
+                        {% for categoria, mensaje in mensajes %}
+                            <div class="alerta alerta-{{ categoria }}">{{ mensaje }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block contenido %}{% endblock %}
+        </div>
+    </main>
+
+    <footer class="pie">
+        <div class="contenedor">&copy; Marranito — control financiero personal</div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Movimientos{% endblock %}
+
+{% block contenido %}
+<h2 class="titulo-pagina">Movimientos del mes <span class="mes-actual">{{ mes }}</span></h2>
+
+<!-- Formulario para registrar un movimiento a mano -->
+<section class="tarjeta">
+    <h3>Registrar movimiento a mano</h3>
+    <form action="/movimientos/guardar" method="post" class="form-grid">
+        <div>
+            <label for="fecha">Fecha</label>
+            <input type="date" id="fecha" name="fecha" required>
+        </div>
+        <div>
+            <label for="descripcion">Descripción</label>
+            <input type="text" id="descripcion" name="descripcion" placeholder="Ej. Sueldo del mes" required>
+        </div>
+        <div>
+            <label for="valor">Valor (monto positivo)</label>
+            <input type="number" id="valor" name="valor" min="0" step="1" placeholder="0" required>
+        </div>
+        <div>
+            <label for="tipo">Tipo</label>
+            <select id="tipo" name="tipo" required>
+                <option value="ingreso">Ingreso</option>
+                <option value="gasto">Gasto</option>
+            </select>
+        </div>
+        <div>
+            <label for="categoria">Categoría</label>
+            <select id="categoria" name="categoria" required>
+                <option value="">Selecciona una categoría</option>
+                {% for categoria in categorias %}
+                    <option value="{{ categoria }}">{{ categoria }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="grid-column: 1 / -1;">
+            <button type="submit" class="boton">Guardar movimiento</button>
+        </div>
+    </form>
+</section>
+
+<!-- Importador de extracto CSV -->
+<section class="tarjeta importador">
+    <h3>Importar extracto bancario (CSV)</h3>
+    <p class="instruccion">Archivo con separador punto y coma (;) y columnas: fecha, descripcion, valor, saldo. Los valores negativos se guardan como gasto y quedan "Por clasificar" hasta asignarles una categoría.</p>
+    <form action="/movimientos/importar" method="post" enctype="multipart/form-data" class="form-grid">
+        <div>
+            <label for="archivo">Seleccionar archivo</label>
+            <input type="file" id="archivo" name="archivo" accept=".csv" required>
+        </div>
+        <div style="grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end;">
+            <button type="submit" class="boton">Importar extracto</button>
+        </div>
+    </form>
+</section>
+
+<!-- Lista de movimientos del mes -->
+<section class="tarjeta">
+    <h3>Movimientos del mes {{ mes }}</h3>
+    {% if movimientos %}
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Descripción</th>
+                    <th>Valor</th>
+                    <th>Tipo</th>
+                    <th>Categoría</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for movimiento in movimientos %}
+                <tr>
+                    <td>{{ movimiento.fecha }}</td>
+                    <td>{{ movimiento.descripcion }}</td>
+                    <td class="{% if movimiento.valor >= 0 %}valor-positivo{% else %}valor-negativo{% endif %}">{{ movimiento.valor }}</td>
+                    <td><span class="etiqueta etiqueta-{{ movimiento.tipo }}">{{ movimiento.tipo }}</span></td>
+                    <td><span class="etiqueta {% if movimiento.categoria == 'Por clasificar' %}etiqueta-por-clasificar{% endif %}">{{ movimiento.categoria }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="nota">Los movimientos marcados "Por clasificar" aparecen con etiqueta amarilla y no suman en ninguna categoría del resumen hasta que les asignes una.</p>
+    {% else %}
+        <p class="vacio">No hay movimientos registrados en el mes {{ mes }}.</p>
+    {% endif %}
+</section>
+{% endblock %}
